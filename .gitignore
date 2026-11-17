@@ -14,3 +14,4 @@ src.current/
 .yarn/
 .yarnrc.yml
 .DS_Store
+/jak-project

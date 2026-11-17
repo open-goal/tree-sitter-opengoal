@@ -107,6 +107,7 @@ Type Definition
           (sym_lit
             (sym_name))))
       (type_state_methods
+        (kwd_lit)
         (state_method
           (sym_lit
             (sym_name)))
@@ -120,6 +121,7 @@ Type Definition
             (sym_lit
               (sym_name)))))
       (type_methods
+        (kwd_lit)
         (method_definition
           (sym_lit
             (sym_name))
@@ -128,3 +130,226 @@ Type Definition
               (sym_lit
                 (sym_name))))
           (null_lit))))))
+
+================================================================================
+Type Definition - more complex options
+================================================================================
+
+(deftype blend-tree-stack-frame (structure)
+  ((weights float 24)
+   (quads   vector 6 :inline :overlay-at weights))
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (num_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (num_lit)
+          (kwd_lit)
+          (kwd_lit)
+          (sym_lit
+            (sym_name)))))))
+
+================================================================================
+Type Definition - replace method
+================================================================================
+
+(deftype enemy-focus (focus)
+  ((aware  enemy-aware)
+   (flags  enemy-flag)
+   )
+  (:methods
+    (focus-on! (_type_ process-focusable enemy) symbol :replace)
+    (focus-on-with-awareness! (_type_ process-focusable enemy-aware) symbol)
+    )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))))
+      (type_methods
+        (kwd_lit)
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name))))
+          (sym_lit
+            (sym_name))
+          (kwd_lit))
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name))))
+          (sym_lit
+            (sym_name)))))))
+
+================================================================================
+Type Definition - compound types
+================================================================================
+
+(deftype traffic-info (structure)
+  ((ctywide-level                          level)
+   (vehicle-level                          level)
+   (race-vehicle-level                     level)
+   (traffic-object-levels                  symbol        29)
+   (vehicle-levels                         (pointer symbol)        44)
+   (traffic-object-type-from-vehicle-type  traffic-type  44)
+   (restore-speech-callback                (function none))
+   )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (num_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (compound_type_ref
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name)))
+          (num_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (num_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (compound_type_ref
+            (sym_lit
+              (sym_name))
+            (null_lit)))))))
+
+================================================================================
+Type Definition - type options
+================================================================================
+
+(deftype talker-speech-class (structure)
+  ((name           string)
+   )
+  :pack-me
+  :heap-base #x200
+  (:methods
+    (should-play? (_type_) symbol)
+    )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))))
+      (type_option
+        (kwd_lit))
+      (type_option
+        (kwd_lit)
+        (num_lit))
+      (type_methods
+        (kwd_lit)
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name))))
+          (sym_lit
+            (sym_name)))))))

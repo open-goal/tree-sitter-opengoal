@@ -375,6 +375,54 @@
     }
   },
   {
+    "type": "compound_type_ref",
+    "named": true,
+    "fields": {
+      "argument": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "compound_type_ref",
+            "named": true
+          },
+          {
+            "type": "null_lit",
+            "named": true
+          },
+          {
+            "type": "sym_lit",
+            "named": true
+          }
+        ]
+      },
+      "constructor": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "sym_lit",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "block_comment",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "defconstant_expr",
     "named": true,
     "fields": {
@@ -1716,6 +1764,52 @@
           }
         ]
       },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "bool_lit",
+            "named": true
+          },
+          {
+            "type": "char_lit",
+            "named": true
+          },
+          {
+            "type": "kwd_lit",
+            "named": true
+          },
+          {
+            "type": "null_lit",
+            "named": true
+          },
+          {
+            "type": "quasi_quoting_lit",
+            "named": true
+          },
+          {
+            "type": "quoting_lit",
+            "named": true
+          },
+          {
+            "type": "str_lit",
+            "named": true
+          },
+          {
+            "type": "sym_lit",
+            "named": true
+          },
+          {
+            "type": "unquote_splicing_lit",
+            "named": true
+          },
+          {
+            "type": "unquoting_lit",
+            "named": true
+          }
+        ]
+      },
       "params": {
         "multiple": false,
         "required": true,
@@ -1730,6 +1824,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "compound_type_ref",
+            "named": true
+          },
           {
             "type": "null_lit",
             "named": true
@@ -2384,6 +2482,16 @@
           }
         ]
       },
+      "option": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "type_option",
+            "named": true
+          }
+        ]
+      },
       "parent": {
         "multiple": false,
         "required": false,
@@ -2432,6 +2540,16 @@
     "type": "type_field",
     "named": true,
     "fields": {
+      "count": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "num_lit",
+            "named": true
+          }
+        ]
+      },
       "name": {
         "multiple": false,
         "required": true,
@@ -2447,7 +2565,43 @@
         "required": false,
         "types": [
           {
+            "type": "bool_lit",
+            "named": true
+          },
+          {
+            "type": "char_lit",
+            "named": true
+          },
+          {
             "type": "kwd_lit",
+            "named": true
+          },
+          {
+            "type": "null_lit",
+            "named": true
+          },
+          {
+            "type": "quasi_quoting_lit",
+            "named": true
+          },
+          {
+            "type": "quoting_lit",
+            "named": true
+          },
+          {
+            "type": "str_lit",
+            "named": true
+          },
+          {
+            "type": "sym_lit",
+            "named": true
+          },
+          {
+            "type": "unquote_splicing_lit",
+            "named": true
+          },
+          {
+            "type": "unquoting_lit",
             "named": true
           }
         ]
@@ -2456,6 +2610,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "compound_type_ref",
+            "named": true
+          },
           {
             "type": "null_lit",
             "named": true
@@ -2529,6 +2687,50 @@
     },
     "children": {
       "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "block_comment",
+          "named": true
+        },
+        {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "kwd_lit",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "type_option",
+    "named": true,
+    "fields": {
+      "option": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "kwd_lit",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "num_lit",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
       "required": false,
       "types": [
         {
@@ -2575,7 +2777,7 @@
     },
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "block_comment",
@@ -2583,6 +2785,10 @@
         },
         {
           "type": "comment",
+          "named": true
+        },
+        {
+          "type": "kwd_lit",
           "named": true
         }
       ]
@@ -2605,7 +2811,7 @@
     },
     "children": {
       "multiple": true,
-      "required": false,
+      "required": true,
       "types": [
         {
           "type": "block_comment",
@@ -2613,6 +2819,10 @@
         },
         {
           "type": "comment",
+          "named": true
+        },
+        {
+          "type": "kwd_lit",
           "named": true
         }
       ]

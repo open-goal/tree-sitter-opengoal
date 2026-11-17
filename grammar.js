@@ -99,11 +99,13 @@ const SYMBOL_HEAD =
 
 const SYMBOL_BODY = choice(SYMBOL_HEAD, /[:#~'0-9\/]/);
 
+const SYMBOL_NON_DIGIT_BODY = choice(SYMBOL_HEAD, /[:#~'\/]/);
+
 const SYMBOL = token(seq(SYMBOL_HEAD, repeat(SYMBOL_BODY)));
 
 // Define a rule specifically for symbols starting with digits followed by non-digit characters
 const DIGIT_SYMBOL = token(
-  seq(repeat1(DIGIT), SYMBOL_BODY, repeat(SYMBOL_BODY)),
+  seq(repeat1(DIGIT), SYMBOL_NON_DIGIT_BODY, repeat(SYMBOL_BODY)),
 );
 
 const DEFUN_LIKE = choice("defun", "defmacro", "desfun");
@@ -226,10 +228,7 @@ module.exports = grammar({
         repeat(
           choice(
             token.immediate(prec(1, /[^\\~"]+/)),
-            alias(
-              token.immediate(seq(/\\./)),
-              $.string_escape
-            ),
+            alias(token.immediate(seq(/\\./)), $.string_escape),
             $.format_specifier,
           ),
         ),
@@ -250,8 +249,39 @@ module.exports = grammar({
     _sym_unqualified: ($) =>
       field("name", alias(choice("/", SYMBOL), $.sym_name)),
 
+      _type_option_value: ($) =>
+        choice(
+          $.kwd_lit, // Only if keyword-valued options are actually needed
+          $.str_lit,
+          $.char_lit,
+          $.null_lit,
+          $.bool_lit,
+          $.sym_lit,
+          $.quoting_lit,
+          $.quasi_quoting_lit,
+          $.unquote_splicing_lit,
+          $.unquoting_lit,
+        ),
+
+        type_option: ($) =>
+          prec.right(
+            seq(
+              field("option", $.kwd_lit),
+              optional(
+                seq(
+                  repeat1($._gap),
+                  field("value", $.num_lit),
+                ),
+              ),
+              repeat($._gap),
+            ),
+          ),
+
     type_field_list: ($) =>
-      seq("(", repeat(choice(field("field", $.type_field), $._gap)), ")"),
+      prec(
+        3,
+        seq("(", repeat(choice(field("field", $.type_field), $._gap)), ")"),
+      ),
 
     type_field: ($) =>
       seq(
@@ -259,14 +289,37 @@ module.exports = grammar({
         field("name", $.sym_lit),
         repeat1($._gap),
         field("type", $._type_ref),
-        repeat(seq(repeat1($._gap), field("option", $.kwd_lit))),
+        repeat(
+          seq(
+            repeat1($._gap),
+            choice(
+              field("count", $.num_lit),
+              field("option", $._type_option_value),
+            ),
+          ),
+        ),
         ")",
       ),
+
+    _type_ref: ($) => choice($.sym_lit, $.null_lit, $.compound_type_ref),
+
+    compound_type_ref: ($) =>
+      seq(
+        "(",
+        field("constructor", $.sym_lit),
+        repeat1($._gap),
+        field("argument", $._type_ref),
+        repeat($._gap),
+        ")",
+      ),
+
+    _type_section_keyword: ($) =>
+      choice(":states", ":state-methods", ":methods"),
 
     type_states: ($) =>
       seq(
         "(",
-        ":states",
+        alias(token(prec(1, ":states")), $.kwd_lit),
         repeat(choice(field("state", $.sym_lit), $._gap)),
         ")",
       ),
@@ -274,8 +327,16 @@ module.exports = grammar({
     type_state_methods: ($) =>
       seq(
         "(",
-        ":state-methods",
+        alias(token(prec(1, ":state-methods")), $.kwd_lit),
         repeat(choice(field("method", $.state_method), $._gap)),
+        ")",
+      ),
+
+    type_methods: ($) =>
+      seq(
+        "(",
+        alias(token(prec(1, ":methods")), $.kwd_lit),
+        repeat(choice(field("method", $.method_definition), $._gap)),
         ")",
       ),
 
@@ -296,24 +357,17 @@ module.exports = grammar({
         ")",
       ),
 
-    type_methods: ($) =>
-      seq(
-        "(",
-        ":methods",
-        repeat(choice(field("method", $.method_definition), $._gap)),
-        ")",
-      ),
-
-    _type_ref: ($) => choice($.sym_lit, $.null_lit),
-
     method_definition: ($) =>
       seq(
         "(",
         field("name", $.sym_lit),
         repeat($._gap),
         field("params", $.param_list),
-        repeat($._gap),
+        repeat1($._gap),
         field("return_type", $._type_ref),
+
+        repeat(seq(repeat1($._gap), field("option", $._type_option_value))),
+
         ")",
       ),
 
@@ -323,32 +377,23 @@ module.exports = grammar({
         seq(
           field("open", "("),
           field("keyword", TYPE_DEF),
-
           repeat($._gap),
-
           field("name", $.sym_lit),
-
           repeat($._gap),
-
           optional(field("parent", $.type_parent)),
-
           repeat($._gap),
-
           optional(field("docstring", $.str_lit)),
-
           repeat($._gap),
-
           field("fields", $.type_field_list),
-
           repeat(
             choice(
               field("section", $.type_states),
               field("section", $.type_state_methods),
               field("section", $.type_methods),
+              field("option", $.type_option),
               $._gap,
             ),
           ),
-
           field("close", ")"),
         ),
       ),
