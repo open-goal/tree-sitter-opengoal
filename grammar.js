@@ -249,33 +249,28 @@ module.exports = grammar({
     _sym_unqualified: ($) =>
       field("name", alias(choice("/", SYMBOL), $.sym_name)),
 
-      _type_option_value: ($) =>
-        choice(
-          $.kwd_lit, // Only if keyword-valued options are actually needed
-          $.str_lit,
-          $.char_lit,
-          $.null_lit,
-          $.bool_lit,
-          $.sym_lit,
-          $.quoting_lit,
-          $.quasi_quoting_lit,
-          $.unquote_splicing_lit,
-          $.unquoting_lit,
-        ),
+    _type_option_value: ($) =>
+      choice(
+        $.kwd_lit, // Only if keyword-valued options are actually needed
+        $.str_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        $.quoting_lit,
+        $.quasi_quoting_lit,
+        $.unquote_splicing_lit,
+        $.unquoting_lit,
+      ),
 
-        type_option: ($) =>
-          prec.right(
-            seq(
-              field("option", $.kwd_lit),
-              optional(
-                seq(
-                  repeat1($._gap),
-                  field("value", $.num_lit),
-                ),
-              ),
-              repeat($._gap),
-            ),
-          ),
+    type_option: ($) =>
+      prec.right(
+        seq(
+          field("option", $.kwd_lit),
+          optional(seq(repeat1($._gap), field("value", $.num_lit))),
+          repeat($._gap),
+        ),
+      ),
 
     type_field_list: ($) =>
       prec(
@@ -477,7 +472,8 @@ module.exports = grammar({
     exit_handler: ($) =>
       seq(":exit", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
 
-    code_handler: ($) => seq(":code", repeat($._gap), $.sym_lit),
+    code_handler: ($) =>
+      seq(":code", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
 
     post_handler: ($) =>
       seq(":post", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
@@ -505,6 +501,7 @@ module.exports = grammar({
         ),
       ),
 
+    // TODO - remove receiver for `new` methods
     method_param_list: ($) =>
       seq(
         "(",
@@ -513,30 +510,36 @@ module.exports = grammar({
         ")",
       ),
 
-    defmethod_expr: ($) =>
-      prec(
-        2,
-        seq(
-          field("open", "("),
-          field("keyword", "defmethod"),
-          repeat($._gap),
-          field("name", $.sym_lit),
-          repeat($._gap),
-          field("params", $.method_param_list),
-          optional(
-            seq(
-              repeat1($._gap),
-              choice(
-                field("docstring", $.str_lit),
-                field("body", $._form_without_string),
+      defmethod_expr: ($) =>
+        prec(
+          2,
+          seq(
+            field("open", "("),
+            field("keyword", "defmethod"),
+            repeat($._gap),
+            field("name", $.sym_lit),
+            optional(
+              seq(
+                repeat1($._gap),
+                field("type", $.sym_lit),
               ),
-              repeat(choice(field("body", $._form), $._gap)),
             ),
+            repeat($._gap),
+            field("params", $.method_param_list),
+            optional(
+              seq(
+                repeat1($._gap),
+                choice(
+                  field("docstring", $.str_lit),
+                  field("body", $._form_without_string),
+                ),
+                repeat(choice(field("body", $._form), $._gap)),
+              ),
+            ),
+            repeat($._gap),
+            field("close", ")"),
           ),
-          repeat($._gap),
-          field("close", ")"),
         ),
-      ),
 
     lambda_expr: ($) =>
       prec(

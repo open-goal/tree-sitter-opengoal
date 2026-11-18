@@ -360,6 +360,10 @@
       "required": true,
       "types": [
         {
+          "type": "behavior_expr",
+          "named": true
+        },
+        {
           "type": "block_comment",
           "named": true
         },
@@ -784,6 +788,16 @@
         "types": [
           {
             "type": "method_param_list",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "sym_lit",
             "named": true
           }
         ]

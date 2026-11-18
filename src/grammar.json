@@ -2158,8 +2158,17 @@
           }
         },
         {
-          "type": "SYMBOL",
-          "name": "sym_lit"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "behavior_expr"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "sym_lit"
+            }
+          ]
         }
       ]
     },
@@ -2385,6 +2394,34 @@
               "type": "SYMBOL",
               "name": "sym_lit"
             }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "REPEAT1",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "_gap"
+                    }
+                  },
+                  {
+                    "type": "FIELD",
+                    "name": "type",
+                    "content": {
+                      "type": "SYMBOL",
+                      "name": "sym_lit"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           },
           {
             "type": "REPEAT",
