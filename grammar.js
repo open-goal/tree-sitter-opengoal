@@ -1,4 +1,4 @@
-// Heavily stripped down - https://github.com/sogaiu/tree-sitter-clojure/
+// Originally a heavily stripped down - https://github.com/sogaiu/tree-sitter-clojure/
 // With some features taken from https://github.com/theHamsta/tree-sitter-commonlisp/blob/master/grammar.js
 
 // java.lang.Character.isWhitespace
@@ -54,6 +54,7 @@ const FLOAT = seq(repeat1(DIGIT), optional(seq(".", repeat(DIGIT))));
 const INTEGER = seq(repeat1(DIGIT));
 
 // TODO - does OG support negative hex/binary?
+// TODO - defbehavior
 const NUMBER = token(
   seq(optional(/[+-]/), choice(HEX_NUMBER, BINARY_NUMBER, FLOAT, INTEGER)),
 );
@@ -125,7 +126,9 @@ module.exports = grammar({
   conflicts: ($) => [
     [$.behavior_expr],
     [$.defstate_expr],
-    [$._form, $.typed_param],
+    [$.defenum_expr],
+    [$._form, $._type_ref],
+    [$.compound_type_ref, $.call_expr],
   ],
 
   inline: ($) => [$._sym_unqualified],
@@ -251,12 +254,13 @@ module.exports = grammar({
 
     _type_option_value: ($) =>
       choice(
-        $.kwd_lit, // Only if keyword-valued options are actually needed
+        $.kwd_lit,
         $.str_lit,
         $.char_lit,
         $.null_lit,
         $.bool_lit,
         $.sym_lit,
+        $.list_lit, // Allow compound expressions as option values
         $.quoting_lit,
         $.quasi_quoting_lit,
         $.unquote_splicing_lit,
@@ -304,6 +308,7 @@ module.exports = grammar({
         field("constructor", $.sym_lit),
         repeat1($._gap),
         field("argument", $._type_ref),
+        repeat(seq(repeat1($._gap), field("argument", $._type_ref))),
         repeat($._gap),
         ")",
       ),
@@ -311,13 +316,28 @@ module.exports = grammar({
     _type_section_keyword: ($) =>
       choice(":states", ":state-methods", ":methods"),
 
-    type_states: ($) =>
-      seq(
-        "(",
-        alias(token(prec(1, ":states")), $.kwd_lit),
-        repeat(choice(field("state", $.sym_lit), $._gap)),
-        ")",
-      ),
+      state_definition: ($) =>
+        seq(
+          "(",
+          field("name", $.sym_lit),
+          repeat1(seq(repeat1($._gap), field("param", $._type_ref))),
+          repeat($._gap),
+          ")",
+        ),
+
+        type_states: ($) =>
+          seq(
+            "(",
+            alias(token(prec(1, ":states")), $.kwd_lit),
+            repeat(
+              choice(
+                field("state", $.sym_lit),
+                field("state", $.state_definition),
+                $._gap,
+              ),
+            ),
+            ")",
+          ),
 
     type_state_methods: ($) =>
       seq(
@@ -335,7 +355,19 @@ module.exports = grammar({
         ")",
       ),
 
-    state_method: ($) => choice($.sym_lit, $.state_method_signature),
+      state_method_definition: ($) =>
+        seq(
+          "(",
+          field("name", $.sym_lit),
+          repeat1(seq(repeat1($._gap), field("param", $._type_ref))),
+          repeat($._gap),
+          ")",
+        ),
+        state_method: ($) =>
+          choice(
+            $.sym_lit,
+            $.state_method_definition,
+          ),
 
     state_method_signature: ($) =>
       seq(
@@ -366,6 +398,8 @@ module.exports = grammar({
         ")",
       ),
 
+    // TODO - in all-types, there can be docstrings on the state stuff, i dont support that
+    // because i don't remember what it looks like!
     type_def: ($) =>
       prec(
         2,
@@ -399,11 +433,14 @@ module.exports = grammar({
       prec(
         1,
         seq(
-          field("open", "("),
+          "(",
           field("keyword", alias(DEFENUM, $.sym_name)),
           repeat($._gap),
 
           field("name", $.sym_lit),
+
+          repeat($._gap),
+          optional(field("docstring", $.str_lit)),
 
           repeat(
             choice(
@@ -464,19 +501,17 @@ module.exports = grammar({
         $.post_handler,
       ),
 
-    event_handler: ($) => seq(":event", repeat($._gap), $.sym_lit),
+    state_handler: ($) => choice($.sym_lit, $.behavior_expr, $.call_expr),
 
-    enter_handler: ($) =>
-      seq(":enter", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
+    event_handler: ($) => seq(":event", repeat($._gap), $.state_handler),
 
-    exit_handler: ($) =>
-      seq(":exit", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
+    enter_handler: ($) => seq(":enter", repeat($._gap), $.state_handler),
 
-    code_handler: ($) =>
-      seq(":code", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
+    exit_handler: ($) => seq(":exit", repeat($._gap), $.state_handler),
 
-    post_handler: ($) =>
-      seq(":post", repeat($._gap), choice($.behavior_expr, $.sym_lit)),
+    code_handler: ($) => seq(":code", repeat($._gap), $.state_handler),
+
+    post_handler: ($) => seq(":post", repeat($._gap), $.state_handler),
 
     behavior_expr: ($) =>
       prec(
@@ -510,36 +545,31 @@ module.exports = grammar({
         ")",
       ),
 
-      defmethod_expr: ($) =>
-        prec(
-          2,
-          seq(
-            field("open", "("),
-            field("keyword", "defmethod"),
-            repeat($._gap),
-            field("name", $.sym_lit),
-            optional(
-              seq(
-                repeat1($._gap),
-                field("type", $.sym_lit),
+    defmethod_expr: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "defmethod"),
+          repeat($._gap),
+          field("name", $.sym_lit),
+          optional(seq(repeat1($._gap), field("type", $.sym_lit))),
+          repeat($._gap),
+          field("params", $.method_param_list),
+          optional(
+            seq(
+              repeat1($._gap),
+              choice(
+                field("docstring", $.str_lit),
+                field("body", $._form_without_string),
               ),
+              repeat(choice(field("body", $._form), $._gap)),
             ),
-            repeat($._gap),
-            field("params", $.method_param_list),
-            optional(
-              seq(
-                repeat1($._gap),
-                choice(
-                  field("docstring", $.str_lit),
-                  field("body", $._form_without_string),
-                ),
-                repeat(choice(field("body", $._form), $._gap)),
-              ),
-            ),
-            repeat($._gap),
-            field("close", ")"),
           ),
+          repeat($._gap),
+          field("close", ")"),
         ),
+      ),
 
     lambda_expr: ($) =>
       prec(
@@ -548,6 +578,14 @@ module.exports = grammar({
           field("open", "("),
           field("keyword", "lambda"),
           repeat($._gap),
+          optional(
+            seq(
+              field("behavior_keyword", alias(":behavior", $.kwd_lit)),
+              repeat1($._gap),
+              field("behavior_type", $.sym_lit),
+              repeat($._gap),
+            ),
+          ),
           field("params", $.param_list),
           optional(
             seq(
@@ -663,15 +701,22 @@ module.exports = grammar({
         field("close", ")"),
       ),
 
+    // TODO - find a kwarg with default example add to corpus
     typed_param: ($) =>
       seq(
         "(",
         field("name", $.sym_lit),
         repeat1($._gap),
-        field("type", $.sym_lit),
+        field("type", $._type_ref),
+        repeat(
+          seq(
+            repeat1($._gap),
+            field("type", $._type_ref),
+          ),
+        ),
         repeat($._gap),
         ")",
-      ), // TODO - find a kwarg with default example add to corpus
+      ),
 
     param: ($) => choice($.sym_lit, $.typed_param, $.kwarg_param),
 

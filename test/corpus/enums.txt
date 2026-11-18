@@ -423,3 +423,50 @@ Enums - Bitfield Implicit
       (enum_entry
         (sym_lit
           (sym_name))))))
+
+================================================================================
+Enums - docstring
+================================================================================
+
+(defenum nav-clock-type
+  "This string value is stored in their SQL database"
+  :type uint32
+  :bitfield #f
+  (no-clock 0)
+  (clock2 1)
+  (clock3 2)
+  (clock4 3)
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (defenum_expr
+      (sym_name)
+      (sym_lit
+        (sym_name))
+      (str_lit)
+      (keyword_pair
+        (kwd_lit)
+        (sym_lit
+          (sym_name)))
+      (keyword_pair
+        (kwd_lit)
+        (bool_lit))
+      (enum_entry
+        (sym_lit
+          (sym_name))
+        (num_lit))
+      (enum_entry
+        (sym_lit
+          (sym_name))
+        (num_lit))
+      (enum_entry
+        (sym_lit
+          (sym_name))
+        (num_lit))
+      (enum_entry
+        (sym_lit
+          (sym_name))
+        (num_lit)))))

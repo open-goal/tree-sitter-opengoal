@@ -10,9 +10,7 @@ States -- Basic State
     "docstring2"
     (vehicle-method-186 self)
     )
-  :exit (behavior ()
-    (vehicle-method-188 self)
-    )
+  :exit (-> (method-of-type crimson-guard roll-right) post)
   :code sleep-code
   :post (behavior ((arg1 int))
     (vehicle-method-187 self)
@@ -34,42 +32,52 @@ States -- Basic State
         (kwd_lit)
         (bool_lit))
       (event_handler
-        (sym_lit
-          (sym_name)))
+        (state_handler
+          (sym_lit
+            (sym_name))))
       (enter_handler
-        (behavior_expr
-          (param_list)
-          (str_lit)
-          (list_lit
-            (call_expr
-              (sym_lit
-                (sym_name))
-              (sym_lit
-                (sym_name))))))
-      (exit_handler
-        (behavior_expr
-          (param_list)
-          (list_lit
-            (call_expr
-              (sym_lit
-                (sym_name))
-              (sym_lit
-                (sym_name))))))
-      (code_handler
-        (sym_lit
-          (sym_name)))
-      (post_handler
-        (behavior_expr
-          (param_list
-            (param
-              (typed_param
+        (state_handler
+          (behavior_expr
+            (param_list)
+            (str_lit)
+            (list_lit
+              (call_expr
                 (sym_lit
                   (sym_name))
                 (sym_lit
-                  (sym_name)))))
-          (list_lit
-            (call_expr
-              (sym_lit
-                (sym_name))
-              (sym_lit
-                (sym_name)))))))))
+                  (sym_name)))))))
+      (exit_handler
+        (state_handler
+          (call_expr
+            (sym_lit
+              (sym_name))
+            (list_lit
+              (call_expr
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name))))
+            (sym_lit
+              (sym_name)))))
+      (code_handler
+        (state_handler
+          (sym_lit
+            (sym_name))))
+      (post_handler
+        (state_handler
+          (behavior_expr
+            (param_list
+              (param
+                (typed_param
+                  (sym_lit
+                    (sym_name))
+                  (sym_lit
+                    (sym_name)))))
+            (list_lit
+              (call_expr
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name))))))))))

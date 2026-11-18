@@ -115,7 +115,7 @@ Type Definition
           (sym_lit
             (sym_name)))
         (state_method
-          (state_method_signature
+          (state_method_definition
             (sym_lit
               (sym_name))
             (sym_lit
@@ -351,5 +351,232 @@ Type Definition - type options
             (param
               (sym_lit
                 (sym_name))))
+          (sym_lit
+            (sym_name)))))))
+
+================================================================================
+Type Definition - compound type options
+================================================================================
+
+(deftype vehicle-wheel-surface (structure)
+  ((flags             vehicle-wheel-surface-flag)
+   (tire-roll-dirt    float  :overlay-at (-> tire-roll-mix 1) :inline)
+   )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (kwd_lit)
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (num_lit)))
+          (kwd_lit))))))
+
+================================================================================
+Type Definition - another function example
+================================================================================
+
+(deftype joint-mod-base (structure)
+  ((callback    (function int none))
+   )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (compound_type_ref
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name))
+            (null_lit)))))))
+
+================================================================================
+Type Definition - state handler with args
+================================================================================
+
+(deftype vent (process-drawable)
+  ((root                 collide-shape :override)
+   (show-particles       symbol)
+   )
+  (:methods
+    (init! (_type_ entity-actor pickup-type) object)
+    )
+  (:states
+    vent-blocked
+    (vent-pickup (handle process) int)
+    vent-wait-for-touch
+    )
+  (:state-methods
+    vent-blocked
+    (vent-pickup (handle process) int)
+    vent-wait-for-touch
+    )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (kwd_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))))
+      (type_methods
+        (kwd_lit)
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name))))
+          (sym_lit
+            (sym_name))))
+      (type_states
+        (kwd_lit)
+        (sym_lit
+          (sym_name))
+        (state_definition
+          (sym_lit
+            (sym_name))
+          (compound_type_ref
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name)))
+          (sym_lit
+            (sym_name)))
+        (sym_lit
+          (sym_name)))
+      (type_state_methods
+        (kwd_lit)
+        (state_method
+          (sym_lit
+            (sym_name)))
+        (state_method
+          (state_method_definition
+            (sym_lit
+              (sym_name))
+            (compound_type_ref
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name)))
+            (sym_lit
+              (sym_name))))
+        (state_method
+          (sym_lit
+            (sym_name)))))))
+
+================================================================================
+Type Definition - method with compound typed arg
+================================================================================
+
+(deftype vent (process-drawable)
+  ((root                 collide-shape :override)
+   (show-particles       symbol)
+   )
+  (:methods
+    (init! (_type_ entity-actor (function int int)) object)
+    )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (kwd_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))))
+      (type_methods
+        (kwd_lit)
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (sym_lit
+                (sym_name)))
+            (param
+              (typed_param
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name)))))
           (sym_lit
             (sym_name)))))))
