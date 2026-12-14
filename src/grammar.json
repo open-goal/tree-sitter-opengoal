@@ -1301,23 +1301,6 @@
         }
       ]
     },
-    "_type_section_keyword": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": ":states"
-        },
-        {
-          "type": "STRING",
-          "value": ":state-methods"
-        },
-        {
-          "type": "STRING",
-          "value": ":methods"
-        }
-      ]
-    },
     "state_definition": {
       "type": "SEQ",
       "members": [
@@ -1799,13 +1782,8 @@
             "type": "FIELD",
             "name": "keyword",
             "content": {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "STRING",
-                  "value": "deftype"
-                }
-              ]
+              "type": "STRING",
+              "value": "deftype"
             }
           },
           {
@@ -1976,13 +1954,8 @@
             "content": {
               "type": "ALIAS",
               "content": {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "STRING",
-                    "value": "defenum"
-                  }
-                ]
+                "type": "STRING",
+                "value": "defenum"
               },
               "named": true,
               "value": "sym_name"
@@ -3403,29 +3376,8 @@
       ]
     },
     "_binding_name": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "sym_lit"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "quoting_lit"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "quasi_quoting_lit"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "unquote_splicing_lit"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "unquoting_lit"
-        }
-      ]
+      "type": "SYMBOL",
+      "name": "_sym_or_reader_macro"
     },
     "local_binding": {
       "type": "SEQ",

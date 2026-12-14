@@ -3634,19 +3634,7 @@
     "named": false
   },
   {
-    "type": ":methods",
-    "named": false
-  },
-  {
     "type": ":post",
-    "named": false
-  },
-  {
-    "type": ":state-methods",
-    "named": false
-  },
-  {
-    "type": ":states",
     "named": false
   },
   {

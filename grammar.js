@@ -112,12 +112,33 @@ const DIGIT_SYMBOL = token(
 
 const DEFUN_LIKE = choice("defun", "desfun");
 
-const DEFENUM = choice("defenum");
-
-const TYPE_DEF = choice("deftype");
-
 const MULTI_BINDING_FORMS = choice("let", "let*");
 const SINGLE_BINDING_FORMS = choice("dotimes", "countdown");
+
+// Function-like forms share the same optional docstring and non-empty body
+// shape. Keep the first body rule configurable because some forms exclude
+// strings there, while macros use the macro-only form set throughout.
+const optionalBody = ($, firstBodyRule, bodyRule = firstBodyRule) =>
+  optional(
+    seq(
+      repeat1($._gap),
+      choice(
+        field("docstring", $.str_lit),
+        field("body", $[firstBodyRule]),
+      ),
+      repeat(choice(field("body", $[bodyRule]), $._gap)),
+    ),
+  );
+
+const readerMacro = (marker, valueRule) => ($) =>
+  seq(
+    field("marker", marker),
+    repeat($._gap),
+    field("value", $[valueRule]),
+  );
+
+const stateHandler = (keyword) => ($) =>
+  seq(keyword, repeat($._gap), $.state_handler);
 
 module.exports = grammar({
   name: "opengoal",
@@ -321,9 +342,6 @@ module.exports = grammar({
         ")",
       ),
 
-    _type_section_keyword: ($) =>
-      choice(":states", ":state-methods", ":methods"),
-
     state_definition: ($) =>
       seq(
         "(",
@@ -412,7 +430,7 @@ module.exports = grammar({
         2,
         seq(
           field("open", "("),
-          field("keyword", TYPE_DEF),
+          field("keyword", "deftype"),
           repeat($._gap),
           field("name", $.sym_lit),
           repeat($._gap),
@@ -441,7 +459,7 @@ module.exports = grammar({
         1,
         seq(
           "(",
-          field("keyword", alias(DEFENUM, $.sym_name)),
+          field("keyword", alias("defenum", $.sym_name)),
           repeat($._gap),
 
           field("name", $.sym_lit),
@@ -510,15 +528,15 @@ module.exports = grammar({
 
     state_handler: ($) => choice($.sym_lit, $.behavior_expr, $.call_expr),
 
-    event_handler: ($) => seq(":event", repeat($._gap), $.state_handler),
+    event_handler: stateHandler(":event"),
 
-    enter_handler: ($) => seq(":enter", repeat($._gap), $.state_handler),
+    enter_handler: stateHandler(":enter"),
 
-    exit_handler: ($) => seq(":exit", repeat($._gap), $.state_handler),
+    exit_handler: stateHandler(":exit"),
 
-    code_handler: ($) => seq(":code", repeat($._gap), $.state_handler),
+    code_handler: stateHandler(":code"),
 
-    post_handler: ($) => seq(":post", repeat($._gap), $.state_handler),
+    post_handler: stateHandler(":post"),
 
     behavior_expr: ($) =>
       prec(
@@ -528,16 +546,7 @@ module.exports = grammar({
           field("keyword", "behavior"),
           repeat($._gap),
           field("params", $.param_list),
-          optional(
-            seq(
-              repeat1($._gap),
-              choice(
-                field("docstring", $.str_lit),
-                field("body", $._form_without_string),
-              ),
-              repeat(choice(field("body", $._form), $._gap)),
-            ),
-          ),
+          optionalBody($, "_form_without_string", "_form"),
           repeat($._gap),
           field("close", ")"),
         ),
@@ -563,16 +572,7 @@ module.exports = grammar({
           optional(seq(repeat1($._gap), field("type", $.sym_lit))),
           repeat($._gap),
           field("params", $.method_param_list),
-          optional(
-            seq(
-              repeat1($._gap),
-              choice(
-                field("docstring", $.str_lit),
-                field("body", $._form_without_string),
-              ),
-              repeat(choice(field("body", $._form), $._gap)),
-            ),
-          ),
+          optionalBody($, "_form_without_string", "_form"),
           repeat($._gap),
           field("close", ")"),
         ),
@@ -601,33 +601,13 @@ module.exports = grammar({
         field("close", ")"),
       ),
 
-    macro_quoting_lit: ($) =>
-      seq(
-        field("marker", "'"),
-        repeat($._gap),
-        field("value", $._macro_form),
-      ),
+    macro_quoting_lit: readerMacro("'", "_macro_form"),
 
-    macro_quasi_quoting_lit: ($) =>
-      seq(
-        field("marker", "`"),
-        repeat($._gap),
-        field("value", $._macro_form),
-      ),
+    macro_quasi_quoting_lit: readerMacro("`", "_macro_form"),
 
-    macro_unquoting_lit: ($) =>
-      seq(
-        field("marker", ","),
-        repeat($._gap),
-        field("value", $._macro_form),
-      ),
+    macro_unquoting_lit: readerMacro(",", "_macro_form"),
 
-    macro_unquote_splicing_lit: ($) =>
-      seq(
-        field("marker", ",@"),
-        repeat($._gap),
-        field("value", $._macro_form),
-      ),
+    macro_unquote_splicing_lit: readerMacro(",@", "_macro_form"),
 
     defmacro_expr: ($) =>
       prec(
@@ -639,51 +619,11 @@ module.exports = grammar({
           field("name", $.sym_lit),
           repeat($._gap),
           field("params", $.param_list),
-          optional(
-            seq(
-              repeat1($._gap),
-              choice(
-                field("docstring", $.str_lit),
-                field("body", $._macro_form),
-              ),
-              repeat(choice(field("body", $._macro_form), $._gap)),
-            ),
-          ),
+          optionalBody($, "_macro_form"),
           repeat($._gap),
           field("close", ")"),
         ),
       ),
-
-    // lambda_expr: ($) =>
-    //   prec(
-    //     2,
-    //     seq(
-    //       field("open", "("),
-    //       field("keyword", "lambda"),
-    //       repeat($._gap),
-    //       optional(
-    //         seq(
-    //           field("behavior_keyword", alias(":behavior", $.kwd_lit)),
-    //           repeat1($._gap),
-    //           field("behavior_type", $.sym_lit),
-    //           repeat($._gap),
-    //         ),
-    //       ),
-    //       field("params", $.param_list),
-    //       optional(
-    //         seq(
-    //           repeat1($._gap),
-    //           choice(
-    //             field("docstring", $.str_lit),
-    //             field("body", $._form_without_string),
-    //           ),
-    //           repeat(choice(field("body", $._form), $._gap)),
-    //         ),
-    //       ),
-    //       repeat($._gap),
-    //       field("close", ")"),
-    //     ),
-    //   ),
 
     defconstant_expr: ($) =>
       prec(
@@ -748,14 +688,7 @@ module.exports = grammar({
     binding_list: ($) =>
       seq("(", repeat(choice(field("binding", $.local_binding), $._gap)), ")"),
 
-    _binding_name: ($) =>
-      choice(
-        $.sym_lit,
-        $.quoting_lit,
-        $.quasi_quoting_lit,
-        $.unquote_splicing_lit,
-        $.unquoting_lit,
-      ),
+    _binding_name: ($) => $._sym_or_reader_macro,
 
     local_binding: ($) =>
       seq(
@@ -794,7 +727,6 @@ module.exports = grammar({
         $.defconstant_expr,
         $.define_expr,
         $.behavior_expr,
-        // $.lambda_expr,
         $.binding_expr,
         $.single_binding_expr,
         $.call_expr,
@@ -842,16 +774,7 @@ module.exports = grammar({
         field("name", $.sym_lit),
         repeat($._gap),
         field("params", $.param_list),
-        optional(
-          seq(
-            repeat1($._gap),
-            choice(
-              field("docstring", $.str_lit),
-              field("body", $._form_without_string),
-            ),
-            repeat(choice(field("body", $._form), $._gap)),
-          ),
-        ),
+        optionalBody($, "_form_without_string", "_form"),
         repeat($._gap),
         field("close", ")"),
       ),
@@ -883,20 +806,12 @@ module.exports = grammar({
         alias($._bare_list_lit, $.list_lit),
       ),
 
-    quoting_lit: ($) =>
-      seq(
-        field("marker", "'"),
-        repeat($._gap),
-        field("value", $._non_call_form_inner),
-      ),
+    quoting_lit: readerMacro("'", "_non_call_form_inner"),
 
-    quasi_quoting_lit: ($) =>
-      seq(field("marker", "`"), repeat($._gap), field("value", $._form)),
+    quasi_quoting_lit: readerMacro("`", "_form"),
 
-    unquote_splicing_lit: ($) =>
-      seq(field("marker", ",@"), repeat($._gap), field("value", $._form)),
+    unquote_splicing_lit: readerMacro(",@", "_form"),
 
-    unquoting_lit: ($) =>
-      seq(field("marker", ","), repeat($._gap), field("value", $._form)),
+    unquoting_lit: readerMacro(",", "_form"),
   },
 });
