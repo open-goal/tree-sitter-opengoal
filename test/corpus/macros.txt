@@ -1,0 +1,106 @@
+================================================================================
+Macros - Declaration and Calls
+================================================================================
+
+(defmacro md (file &rest path)
+  "Make Debug: make + print disassembly for a file"
+  (if (null? path)
+      `(asm-file ,file :color :write :disassemble)
+      `(asm-file ,file :color :write :disassemble ,(first path))
+      )
+  )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (defmacro_expr
+      (sym_lit
+        (sym_name))
+      (param_list
+        (param
+          (sym_lit
+            (sym_name)))
+        (param
+          (sym_lit
+            (sym_name)))
+        (param
+          (sym_lit
+            (sym_name))))
+      (str_lit)
+      (list_lit
+        (sym_lit
+          (sym_name))
+        (list_lit
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (macro_quasi_quoting_lit
+          (list_lit
+            (sym_lit
+              (sym_name))
+            (macro_unquoting_lit
+              (sym_lit
+                (sym_name)))
+            (kwd_lit)
+            (kwd_lit)
+            (kwd_lit)))
+        (macro_quasi_quoting_lit
+          (list_lit
+            (sym_lit
+              (sym_name))
+            (macro_unquoting_lit
+              (sym_lit
+                (sym_name)))
+            (kwd_lit)
+            (kwd_lit)
+            (kwd_lit)
+            (macro_unquoting_lit
+              (list_lit
+                (sym_lit
+                  (sym_name))
+                (sym_lit
+                  (sym_name))))))))))
+
+================================================================================
+Macros - Kwarg
+================================================================================
+
+(defmacro dotimes (var &key (label #f) (another-label) &rest body)
+  (+ 1 2))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (defmacro_expr
+      (sym_lit
+        (sym_name))
+      (param_list
+        (param
+          (sym_lit
+            (sym_name)))
+        (param
+          (sym_lit
+            (sym_name)))
+        (param
+          (kwarg_param
+            (sym_lit
+              (sym_name))
+            (bool_lit)))
+        (param
+          (kwarg_param
+            (sym_lit
+              (sym_name))))
+        (param
+          (sym_lit
+            (sym_name)))
+        (param
+          (sym_lit
+            (sym_name))))
+      (list_lit
+        (sym_lit
+          (sym_name))
+        (num_lit)
+        (num_lit)))))
