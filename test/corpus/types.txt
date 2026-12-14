@@ -650,3 +650,24 @@ Type Definition - whitespace after field
 
 --------------------------------------------------------------------------------
 
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (str_lit)
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (kwd_lit))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))))))

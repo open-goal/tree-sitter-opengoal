@@ -15,8 +15,7 @@ Bindings - with quoting
 
 (source
   (list_lit
-    (defun_expr
-      (sym_name)
+    (defmacro_expr
       (sym_lit
         (sym_name))
       (param_list
@@ -36,73 +35,63 @@ Bindings - with quoting
             (sym_name))))
       (str_lit)
       (list_lit
-        (call_expr
+        (sym_lit
+          (sym_name))
+        (list_lit
           (sym_lit
-            (sym_name))
+            (sym_name)))
+        (macro_quasi_quoting_lit
           (list_lit
-            (call_expr
-              (sym_lit
-                (sym_name))))
-          (quasi_quoting_lit
+            (sym_lit
+              (sym_name))
             (list_lit
-              (binding_expr
-                (sym_name)
-                (binding_list
-                  (local_binding
-                    (unquoting_lit
-                      (sym_lit
-                        (sym_name)))
-                    (list_lit
-                      (call_expr
-                        (sym_lit
-                          (sym_name))
-                        (kwd_lit)
-                        (unquoting_lit
-                          (sym_lit
-                            (sym_name)))))))
+              (list_lit
+                (macro_unquoting_lit
+                  (sym_lit
+                    (sym_name)))
                 (list_lit
-                  (call_expr
+                  (sym_lit
+                    (sym_name))
+                  (kwd_lit)
+                  (macro_unquoting_lit
                     (sym_lit
-                      (sym_name))
-                    (sym_lit
-                      (sym_name))
+                      (sym_name))))))
+            (list_lit
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (list_lit
+                (sym_lit
+                  (sym_name))
+                (macro_unquoting_lit
+                  (sym_lit
+                    (sym_name)))
+                (list_lit
+                  (sym_lit
+                    (sym_name))
+                  (macro_unquote_splicing_lit
                     (list_lit
-                      (call_expr
+                      (sym_lit
+                        (sym_name))
+                      (list_lit
                         (sym_lit
                           (sym_name))
-                        (unquoting_lit
+                        (list_lit
                           (sym_lit
                             (sym_name)))
-                        (list_lit
-                          (call_expr
+                        (macro_quasi_quoting_lit
+                          (list_lit
                             (sym_lit
                               (sym_name))
-                            (unquote_splicing_lit
-                              (list_lit
-                                (call_expr
-                                  (sym_lit
-                                    (sym_name))
-                                  (list_lit
-                                    (call_expr
-                                      (sym_lit
-                                        (sym_name))
-                                      (list_lit
-                                        (call_expr
-                                          (sym_lit
-                                            (sym_name))))
-                                      (quasi_quoting_lit
-                                        (list_lit
-                                          (call_expr
-                                            (sym_lit
-                                              (sym_name))
-                                            (unquoting_lit
-                                              (sym_lit
-                                                (sym_name)))
-                                            (unquoting_lit
-                                              (sym_lit
-                                                (sym_name))))))))
-                                  (sym_lit
-                                    (sym_name)))))))))))))))))))
+                            (macro_unquoting_lit
+                              (sym_lit
+                                (sym_name)))
+                            (macro_unquoting_lit
+                              (sym_lit
+                                (sym_name))))))
+                      (sym_lit
+                        (sym_name)))))))))))))
 
 ================================================================================
 Bindings - empty body
@@ -111,3 +100,13 @@ Bindings - empty body
 (let ((v0-4 0)))
 
 --------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (binding_expr
+      (sym_name)
+      (binding_list
+        (local_binding
+          (sym_lit
+            (sym_name))
+          (num_lit))))))

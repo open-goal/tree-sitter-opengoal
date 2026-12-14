@@ -110,7 +110,7 @@ const DIGIT_SYMBOL = token(
   seq(repeat1(DIGIT), SYMBOL_NON_DIGIT_BODY, repeat(SYMBOL_BODY)),
 );
 
-const DEFUN_LIKE = choice("defun", "defmacro", "desfun");
+const DEFUN_LIKE = choice("defun", "desfun");
 
 const DEFENUM = choice("defenum");
 
@@ -126,6 +126,7 @@ module.exports = grammar({
 
   conflicts: ($) => [
     [$.behavior_expr],
+    [$.defmacro_expr],
     [$.defstate_expr],
     [$.defenum_expr],
     [$._form, $._type_ref],
@@ -577,6 +578,82 @@ module.exports = grammar({
         ),
       ),
 
+    _macro_form: ($) =>
+      choice(
+        $.num_lit,
+        $.kwd_lit,
+        $.str_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        alias($._macro_list_lit, $.list_lit),
+        $.macro_quoting_lit,
+        $.macro_quasi_quoting_lit,
+        $.macro_unquoting_lit,
+        $.macro_unquote_splicing_lit,
+      ),
+
+    _macro_list_lit: ($) =>
+      seq(
+        field("open", "("),
+        repeat(choice(field("value", $._macro_form), $._gap)),
+        field("close", ")"),
+      ),
+
+    macro_quoting_lit: ($) =>
+      seq(
+        field("marker", "'"),
+        repeat($._gap),
+        field("value", $._macro_form),
+      ),
+
+    macro_quasi_quoting_lit: ($) =>
+      seq(
+        field("marker", "`"),
+        repeat($._gap),
+        field("value", $._macro_form),
+      ),
+
+    macro_unquoting_lit: ($) =>
+      seq(
+        field("marker", ","),
+        repeat($._gap),
+        field("value", $._macro_form),
+      ),
+
+    macro_unquote_splicing_lit: ($) =>
+      seq(
+        field("marker", ",@"),
+        repeat($._gap),
+        field("value", $._macro_form),
+      ),
+
+    defmacro_expr: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "defmacro"),
+          repeat($._gap),
+          field("name", $.sym_lit),
+          repeat($._gap),
+          field("params", $.param_list),
+          optional(
+            seq(
+              repeat1($._gap),
+              choice(
+                field("docstring", $.str_lit),
+                field("body", $._macro_form),
+              ),
+              repeat(choice(field("body", $._macro_form), $._gap)),
+            ),
+          ),
+          repeat($._gap),
+          field("close", ")"),
+        ),
+      ),
+
     // lambda_expr: ($) =>
     //   prec(
     //     2,
@@ -710,6 +787,7 @@ module.exports = grammar({
       choice(
         $.type_def,
         $.defun_expr,
+        $.defmacro_expr,
         $.defmethod_expr,
         $.defenum_expr,
         $.defstate_expr,
