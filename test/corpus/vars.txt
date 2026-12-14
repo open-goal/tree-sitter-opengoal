@@ -607,3 +607,36 @@ Variables - countdown
                     (sym_name))))))))
       (sym_lit
         (sym_name)))))
+
+================================================================================
+Variables - define with docstring
+================================================================================
+
+(define *pc-cpp-temp-string* "doc" (new 'global 'string 2048 (the string #f)))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (define_expr
+      (sym_lit
+        (sym_name))
+      (str_lit)
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name))
+          (quoting_lit
+            (sym_lit
+              (sym_name)))
+          (quoting_lit
+            (sym_lit
+              (sym_name)))
+          (num_lit)
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (bool_lit))))))))

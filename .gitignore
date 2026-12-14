@@ -15,3 +15,4 @@ src.current/
 .yarnrc.yml
 .DS_Store
 /jak-project
+tree-sitter-report.txt

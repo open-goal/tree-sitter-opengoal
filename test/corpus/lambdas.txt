@@ -11,10 +11,12 @@ Lambdas - Basic Example
 
 (source
   (list_lit
-    (lambda_expr
-      (param_list
-        (param
-          (typed_param
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (list_lit
+        (list_lit
+          (call_expr
             (sym_lit
               (sym_name))
             (sym_lit
@@ -78,11 +80,13 @@ Lambdas - With behavior Example
 
 (source
   (list_lit
-    (lambda_expr
+    (call_expr
+      (sym_lit
+        (sym_name))
       (kwd_lit)
       (sym_lit
         (sym_name))
-      (param_list)
+      (list_lit)
       (list_lit
         (call_expr
           (sym_lit
@@ -132,3 +136,55 @@ Lambdas - With behavior Example
               (sym_lit
                 (sym_name))))))
       (bool_lit))))
+
+================================================================================
+Lambdas - Macro usage
+================================================================================
+
+(lambda :name ,name :behavior ,process-type ,bindings ,@(cdr body))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (kwd_lit)
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (kwd_lit)
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (unquote_splicing_lit
+        (list_lit
+          (call_expr
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name))))))))
+
+================================================================================
+Lambdas - Weird script usage
+================================================================================
+
+(lambda eval (function))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (sym_lit
+        (sym_name))
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name)))))))

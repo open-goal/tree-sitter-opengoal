@@ -17,7 +17,7 @@
     "play": "yarn tree-sitter playground -q --grammar-path ./",
     "play:watch": "watchexec --restart -w grammar.js -- bash ./watch-play.sh",
     "fixture:src": "git clone --depth 1 https://github.com/open-goal/jak-project.git && find jak-project -mindepth 1 -maxdepth 1 ! -name 'goal_src' -exec rm -rf {} + && rm -rf jak-project/.git",
-    "test:exhaustive": "yarn gen && python ./scripts/exhaustive-test.py ./jak-project/goal_src/jak3"
+    "test:exhaustive": "yarn gen && python ./scripts/exhaustive-test.py ./jak-project/goal_src"
   },
   "repository": {
     "type": "git",

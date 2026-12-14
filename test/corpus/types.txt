@@ -580,3 +580,73 @@ Type Definition - method with compound typed arg
                   (sym_name)))))
           (sym_lit
             (sym_name)))))))
+
+================================================================================
+Type Definition - method with docstring (only really happens in all-types)
+================================================================================
+
+(deftype menu-generic-option (menu-option)
+  ((mounted? symbol)
+   (should-disable? (function symbol)))
+  (:methods
+    (on-mount! "Called when the menu item is first drawn as a means to initialize defaults, etc" (_type_) none)
+    (should-disable? (_type_) symbol)))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (type_def
+      (sym_lit
+        (sym_name))
+      (type_parent
+        (sym_lit
+          (sym_name)))
+      (type_field_list
+        (type_field
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name)))
+        (type_field
+          (sym_lit
+            (sym_name))
+          (compound_type_ref
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name)))))
+      (type_methods
+        (kwd_lit)
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (str_lit)
+          (param_list
+            (param
+              (sym_lit
+                (sym_name))))
+          (null_lit))
+        (method_definition
+          (sym_lit
+            (sym_name))
+          (param_list
+            (param
+              (sym_lit
+                (sym_name))))
+          (sym_lit
+            (sym_name)))))))
+
+================================================================================
+Type Definition - whitespace after field
+================================================================================
+
+(deftype cquery-with-pad (structure)
+  "construction-object::71"
+  ((cquery collide-query :inline)
+   (pad   uint32        )
+   )
+  )
+
+--------------------------------------------------------------------------------
+

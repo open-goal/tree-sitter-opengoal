@@ -188,3 +188,21 @@ Methods - Basic Example
                         (sym_name))))))))
           (sym_lit
             (sym_name)))))))
+
+================================================================================
+Methods - Legacy ID Specified
+================================================================================
+
+(deftype cavegeyserrock (process-drawable)
+  ((root-override     collide-shape-moving :offset 112)
+   (control-pt        cavegeyserrock-control-pt 3 :inline :offset-assert 240))
+  :heap-base #xe0
+  :method-count-assert 22
+  :size-assert #x150
+  :flag-assert #x1600e00150
+  (:methods 
+    (dummy-20 (_type_) none 20) 
+    (dummy-21 (_type_) none 21))
+  (:states cavegeyserrock-idle))
+
+--------------------------------------------------------------------------------
