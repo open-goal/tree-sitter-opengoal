@@ -13,3 +13,6 @@ build
 src.current/
 .yarn/
 .yarnrc.yml
+.DS_Store
+/jak-project
+tree-sitter-report.txt

@@ -1,0 +1,190 @@
+================================================================================
+Lambdas - Basic Example
+================================================================================
+
+(lambda ((arg1 int))
+    (set! (-> *game-info* mode) 'debug)
+    (initialize! *game-info* 'game (the-as game-save #f) (the-as string #f))
+    )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (list_lit
+        (list_lit
+          (call_expr
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name)))))
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))))
+          (quoting_lit
+            (sym_lit
+              (sym_name)))))
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name))
+          (sym_lit
+            (sym_name))
+          (quoting_lit
+            (sym_lit
+              (sym_name)))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (bool_lit)))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (bool_lit))))))))
+
+================================================================================
+Lambdas - With behavior Example
+================================================================================
+
+(lambda :behavior process
+      ()
+      (logclear! (-> self mask) (process-mask freeze pause menu progress entity))
+      (until #f
+        (with-profiler 'joints *profile-joints-color*
+          (execute-math-engine)
+          )
+        (suspend)
+        )
+      #f
+      )
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (kwd_lit)
+      (sym_lit
+        (sym_name))
+      (list_lit)
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))
+              (sym_lit
+                (sym_name))))))
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name))
+          (bool_lit)
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))
+              (quoting_lit
+                (sym_lit
+                  (sym_name)))
+              (sym_lit
+                (sym_name))
+              (list_lit
+                (call_expr
+                  (sym_lit
+                    (sym_name))))))
+          (list_lit
+            (call_expr
+              (sym_lit
+                (sym_name))))))
+      (bool_lit))))
+
+================================================================================
+Lambdas - Macro usage
+================================================================================
+
+(lambda :name ,name :behavior ,process-type ,bindings ,@(cdr body))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (kwd_lit)
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (kwd_lit)
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (unquoting_lit
+        (sym_lit
+          (sym_name)))
+      (unquote_splicing_lit
+        (list_lit
+          (call_expr
+            (sym_lit
+              (sym_name))
+            (sym_lit
+              (sym_name))))))))
+
+================================================================================
+Lambdas - Weird script usage
+================================================================================
+
+(lambda eval (function))
+
+--------------------------------------------------------------------------------
+
+(source
+  (list_lit
+    (call_expr
+      (sym_lit
+        (sym_name))
+      (sym_lit
+        (sym_name))
+      (list_lit
+        (call_expr
+          (sym_lit
+            (sym_name)))))))

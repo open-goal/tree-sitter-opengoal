@@ -1,4 +1,4 @@
-// Heavily stripped down - https://github.com/sogaiu/tree-sitter-clojure/
+// Originally a heavily stripped down - https://github.com/sogaiu/tree-sitter-clojure/
 // With some features taken from https://github.com/theHamsta/tree-sitter-commonlisp/blob/master/grammar.js
 
 // java.lang.Character.isWhitespace
@@ -31,70 +31,50 @@
 const WHITESPACE_CHAR =
   /[\f\n\r\t \u000B\u001C\u001D\u001E\u001F\u2028\u2029\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u205f\u3000]/;
 
-const WHITESPACE =
-  token(repeat1(WHITESPACE_CHAR));
+const WHITESPACE = token(repeat1(WHITESPACE_CHAR));
 
-const COMMENT =
-  token(/(;)[^\n]*/);
+const COMMENT = token(/(;)[^\n]*/);
 
-const BLOCK_COMMENT =
-  token(seq('#|', repeat(choice(/[^|#]/, seq('#', /[^|]/), seq('|', /[^#]/))), '|#'));
+const BLOCK_COMMENT = token(
+  seq("#|", repeat(choice(/[^|#]/, seq("#", /[^|]/), seq("|", /[^#]/))), "|#"),
+);
 
-const DIGIT =
-  /[0-9]/;
+const DIGIT = /[0-9]/;
 
-const HEX_DIGIT =
-  /[0-9a-fA-F]/;
+const HEX_DIGIT = /[0-9a-fA-F]/;
 
-const BINARY_DIGIT =
-  /[0-1]/;
+const BINARY_DIGIT = /[0-1]/;
 
-const HEX_NUMBER =
-  seq("#x",
-    repeat1(HEX_DIGIT));
+const HEX_NUMBER = seq("#x", repeat1(HEX_DIGIT));
 
-const BINARY_NUMBER =
-  seq("#b",
-    repeat1(BINARY_DIGIT));
+const BINARY_NUMBER = seq("#b", repeat1(BINARY_DIGIT));
 
-const FLOAT =
-  seq(repeat1(DIGIT),
-    optional(seq(".",
-      repeat(DIGIT))));
+const FLOAT = seq(repeat1(DIGIT), optional(seq(".", repeat(DIGIT))));
 
-const INTEGER =
-  seq(repeat1(DIGIT));
+const INTEGER = seq(repeat1(DIGIT));
 
 // TODO - does OG support negative hex/binary?
-const NUMBER =
-  token(seq(optional(/[+-]/),
-    choice(HEX_NUMBER,
-      BINARY_NUMBER,
-      FLOAT,
-      INTEGER)));
+// TODO - defbehavior
+// TODO - macro files (.gs/.gp)
+const NUMBER = token(
+  seq(optional(/[+-]/), choice(HEX_NUMBER, BINARY_NUMBER, FLOAT, INTEGER)),
+);
 
-const NULL =
-  token('none');
+const NULL = token("none");
 
 // While technically anything other than #f is true, conventionally speaking #t is used to indicate true
-const BOOLEAN =
-  token(choice('#f',
-    '#t'));
+const BOOLEAN = token(choice("#f", "#t"));
 
 const KEYWORD_HEAD =
   /[^\f\n\r\t ()\[\]{}"@~^;`\\,:/\u000B\u001C\u001D\u001E\u001F\u2028\u2029\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u205f\u3000]/;
 
-const KEYWORD_BODY =
-  choice(/[:']/, KEYWORD_HEAD);
+const KEYWORD_BODY = choice(/[:']/, KEYWORD_HEAD);
 
-const KEYWORD = token(seq(":", KEYWORD_HEAD, repeat(KEYWORD_BODY)))
+const KEYWORD = token(seq(":", KEYWORD_HEAD, repeat(KEYWORD_BODY)));
 
-const ANY_CHAR =
-  /.|\n/;
+const ANY_CHAR = /.|\n/;
 
-const CHARACTER =
-  token(seq("#\\",
-    choice(ANY_CHAR, "\\s", "\\n", "\\t")));
+const CHARACTER = token(seq("#\\", choice(ANY_CHAR, "\\s", "\\n", "\\t")));
 
 // \u000B => <vertical tab>
 // \u001C => <file separator>
@@ -119,182 +99,719 @@ const CHARACTER =
 const SYMBOL_HEAD =
   /[^\f\n\r\t ()\[\]{}"@~^;`\\,:'0-9\u000B\u001C\u001D\u001E\u001F\u2028\u2029\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2008\u2009\u200a\u205f\u3000]/;
 
-const SYMBOL_BODY =
-  choice(SYMBOL_HEAD,
-    /[:#~'0-9\/]/);
+const SYMBOL_BODY = choice(SYMBOL_HEAD, /[:#~'0-9\/]/);
 
-const SYMBOL =
-  token(seq(SYMBOL_HEAD,
-    repeat(SYMBOL_BODY)));
+const SYMBOL_NON_DIGIT_BODY = choice(SYMBOL_HEAD, /[:#~'\/]/);
+
+const SYMBOL = token(seq(SYMBOL_HEAD, repeat(SYMBOL_BODY)));
 
 // Define a rule specifically for symbols starting with digits followed by non-digit characters
-const DIGIT_SYMBOL = token(seq(repeat1(DIGIT), SYMBOL_BODY, repeat(SYMBOL_BODY)));
+const DIGIT_SYMBOL = token(
+  seq(repeat1(DIGIT), SYMBOL_NON_DIGIT_BODY, repeat(SYMBOL_BODY)),
+);
+
+const DEFUN_LIKE = choice("defun", "desfun");
+
+const MULTI_BINDING_FORMS = choice("let", "let*");
+const SINGLE_BINDING_FORMS = choice("dotimes", "countdown");
+
+// Function-like forms share the same optional docstring and non-empty body
+// shape. Keep the first body rule configurable because some forms exclude
+// strings there, while macros use the macro-only form set throughout.
+const optionalBody = ($, firstBodyRule, bodyRule = firstBodyRule) =>
+  optional(
+    seq(
+      repeat1($._gap),
+      choice(
+        field("docstring", $.str_lit),
+        field("body", $[firstBodyRule]),
+      ),
+      repeat(choice(field("body", $[bodyRule]), $._gap)),
+    ),
+  );
+
+const readerMacro = (marker, valueRule) => ($) =>
+  seq(
+    field("marker", marker),
+    repeat($._gap),
+    field("value", $[valueRule]),
+  );
+
+const stateHandler = (keyword) => ($) =>
+  seq(keyword, repeat($._gap), $.state_handler);
 
 module.exports = grammar({
-  name: 'opengoal',
+  name: "opengoal",
 
-  extras: $ =>
-    [],
+  extras: ($) => [],
 
-  conflicts: $ =>
-    [],
+  conflicts: ($) => [
+    [$.behavior_expr],
+    [$.defmacro_expr],
+    [$.defstate_expr],
+    [$.defenum_expr],
+    [$._form, $._type_ref],
+    [$.compound_type_ref, $.call_expr],
+  ],
 
-  inline: $ =>
-    [$._sym_unqualified],
+  inline: ($) => [$._sym_unqualified],
 
   rules: {
     // THIS MUST BE FIRST -- even though this doesn't look like it matters
-    source: $ =>
-      repeat(choice($._form,
-        $._gap)),
+    source: ($) => repeat(choice($._form, $._gap)),
 
-    _gap: $ =>
-      choice($._ws,
-        $.comment,
-        $.block_comment),
+    _gap: ($) => choice($._ws, $.comment, $.block_comment),
 
-    _ws: $ =>
-      WHITESPACE,
+    _ws: ($) => WHITESPACE,
 
-    comment: $ =>
-      COMMENT,
+    comment: ($) => COMMENT,
 
-    block_comment: $ => BLOCK_COMMENT,
+    block_comment: ($) => BLOCK_COMMENT,
 
-    _form: $ =>
-      choice($.num_lit, // atom-ish
+    _form: ($) =>
+      choice(
+        $.num_lit,
         $.kwd_lit,
         $.str_lit,
         $.char_lit,
         $.null_lit,
         $.bool_lit,
         $.sym_lit,
-        // basic collection-ish
         $.list_lit,
-        // some other reader macros
         $.quoting_lit,
         $.quasi_quoting_lit,
         $.unquote_splicing_lit,
-        $.unquoting_lit),
+        $.unquoting_lit,
+      ),
 
-    num_lit: $ =>
-      NUMBER,
+    _form_without_string: ($) =>
+      choice(
+        $.num_lit,
+        $.kwd_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        $.list_lit,
+        $.quoting_lit,
+        $.quasi_quoting_lit,
+        $.unquote_splicing_lit,
+        $.unquoting_lit,
+      ),
 
-    kwd_lit: $ => KEYWORD,
+    num_lit: ($) => NUMBER,
+
+    kwd_lit: ($) => KEYWORD,
 
     // https://opengoal.dev/docs/reference/lib/#format
-    // TODO - a lot of this might be irrelevant or not comprehensive in terms of OpenGOAL's
-    // but to be honest, most of these rare features are never used
-    _format_token: $ => choice(alias(NUMBER, $.num_lit), seq("'", alias(/./, $.char_lit))),
-    format_prefix_parameters: _ => choice('v', 'V', '#'),
-    format_modifiers: $ => seq(repeat(choice($._format_token, ',')), choice('@', '@:', ':', ':@')),
-    format_directive_type: $ => choice(
-      seq(optional(field('repetitions', $._format_token)), choice('~', '%', '&', '|')),
-      /[cC]/,
-      /\^/,
-      '\n',
-      '\r',
-      /[pP]/,
-      /[iI]/,
-      /[wW]/,
-      /[aA]/,
-      '_',
-      /[()]/,
-      /[{}]/,
-      /[\[\]]/,
-      /[<>]/,
-      ';',
-      '`',
-      seq(field('numberOfArgs', $._format_token), '*'),
-      '?',
-      "Newline",
-      seq(repeat(choice($._format_token, ',')), /[$AmMrRbBdDgGxXeEoOsStTfFHhJjKkLlNnVwWyYzZ]/),
-    ),
-    format_specifier: $ =>
-      prec.left(seq(
-        '~',
-        optional($.format_prefix_parameters),
-        optional($.format_modifiers),
-        prec(5, $.format_directive_type),
-      )),
+    _format_token: ($) =>
+      choice(alias(NUMBER, $.num_lit), seq("'", alias(/./, $.char_lit))),
+    format_prefix_parameters: (_) => choice("v", "V", "#"),
+    format_modifiers: ($) =>
+      seq(repeat(choice($._format_token, ",")), choice("@", "@:", ":", ":@")),
+    format_directive_type: ($) =>
+      choice(
+        seq(
+          optional(field("repetitions", $._format_token)),
+          choice("~", "%", "&", "|"),
+        ),
+        /[cC]/,
+        /\^/,
+        "\n",
+        "\r",
+        /[pP]/,
+        /[iI]/,
+        /[wW]/,
+        /[aA]/,
+        "_",
+        /[()]/,
+        /[{}]/,
+        /[\[\]]/,
+        /[<>]/,
+        ";",
+        "`",
+        seq(field("numberOfArgs", $._format_token), "*"),
+        "?",
+        "Newline",
+        seq(
+          repeat(choice($._format_token, ",")),
+          /[$AmMrRbBdDgGxXeEoOsStTfFHhJjKkLlNnVwWyYzZ]/,
+        ),
+      ),
+    format_specifier: ($) =>
+      prec.left(
+        seq(
+          "~",
+          optional($.format_prefix_parameters),
+          optional($.format_modifiers),
+          prec(5, $.format_directive_type),
+        ),
+      ),
 
-    str_lit: $ =>
+    str_lit: ($) =>
       seq(
         '"',
-        repeat(choice(
-          token.immediate(prec(1, /[^\\~"]+/)),
-          token.immediate(seq(/\\./)),
-          $.format_specifier,
-        )),
-        optional('~'),
+        repeat(
+          choice(
+            token.immediate(prec(1, /[^\\~"]+/)),
+            alias(token.immediate(seq(/\\./)), $.string_escape),
+            $.format_specifier,
+          ),
+        ),
+        optional("~"),
         '"',
       ),
 
-    char_lit: $ =>
-      CHARACTER,
+    char_lit: ($) => CHARACTER,
 
-    null_lit: $ =>
-      NULL,
+    null_lit: ($) => NULL,
 
-    bool_lit: $ =>
-      BOOLEAN,
+    bool_lit: ($) => BOOLEAN,
 
-    sym_lit: $ =>
-      seq(choice($._sym_unqualified, $._digit_sym)),
+    sym_lit: ($) => seq(choice($._sym_unqualified, $._digit_sym)),
 
-    _digit_sym: $ => field('name', alias(DIGIT_SYMBOL, $.sym_name)),
+    _digit_sym: ($) => field("name", alias(DIGIT_SYMBOL, $.sym_name)),
 
-    _sym_unqualified: $ =>
-      field('name', alias(choice("/", SYMBOL),
-        $.sym_name)),
+    _sym_unqualified: ($) =>
+      field("name", alias(choice("/", SYMBOL), $.sym_name)),
 
-    list_lit: $ =>
-      seq($._bare_list_lit),
+    _type_option_value: ($) =>
+      choice(
+        $.kwd_lit,
+        $.str_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        $.list_lit, // Allow compound expressions as option values
+        $.quoting_lit,
+        $.quasi_quoting_lit,
+        $.unquote_splicing_lit,
+        $.unquoting_lit,
+      ),
 
-    _bare_list_lit: $ =>
-      seq(field('open', "("),
-        repeat(choice(field('value', $._form),
-          $._gap)),
-        field('close', ")")),
+    type_option: ($) =>
+      prec.right(
+        seq(
+          field("option", $.kwd_lit),
+          optional(seq(repeat1($._gap), field("value", $.num_lit))),
+          repeat($._gap),
+        ),
+      ),
 
-    quoting_lit: $ =>
-      seq(field('marker', "'"),
+    type_field_list: ($) =>
+      prec(
+        3,
+        seq("(", repeat(choice(field("field", $.type_field), $._gap)), ")"),
+      ),
+
+    type_field: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        repeat1($._gap),
+        field("type", $._type_ref),
+        repeat(
+          seq(
+            repeat1($._gap),
+            choice(
+              field("count", $.num_lit),
+              field("option", $._type_option_value),
+            ),
+          ),
+        ),
         repeat($._gap),
-        field('value', $._form)),
+        ")",
+      ),
 
-    quasi_quoting_lit: $ =>
-      seq(field('marker', "`"),
+    _type_ref: ($) => choice($.sym_lit, $.null_lit, $.compound_type_ref),
+
+    _compound_type_argument: ($) =>
+      choice($._type_ref, alias(token(prec(1, ":behavior")), $.kwd_lit)),
+
+    compound_type_ref: ($) =>
+      seq(
+        "(",
+        field("constructor", $.sym_lit),
+        repeat1($._gap),
+        field("argument", $._type_ref),
+        repeat(
+          seq(repeat1($._gap), field("argument", $._compound_type_argument)),
+        ),
         repeat($._gap),
-        field('value', $._form)),
+        ")",
+      ),
 
-    unquote_splicing_lit: $ =>
-      seq(field('marker', ",@"),
+    state_definition: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        repeat1(seq(repeat1($._gap), field("param", $._type_ref))),
         repeat($._gap),
-        field('value', $._form)),
+        ")",
+      ),
 
-    unquoting_lit: $ =>
-      seq(field('marker', ","),
+    type_states: ($) =>
+      seq(
+        "(",
+        alias(token(prec(1, ":states")), $.kwd_lit),
+        repeat(
+          choice(
+            field("state", $.sym_lit),
+            field("state", $.state_definition),
+            $._gap,
+          ),
+        ),
+        ")",
+      ),
+
+    type_state_methods: ($) =>
+      seq(
+        "(",
+        alias(token(prec(1, ":state-methods")), $.kwd_lit),
+        repeat(choice(field("method", $.state_method), $._gap)),
+        ")",
+      ),
+
+    type_methods: ($) =>
+      seq(
+        "(",
+        alias(token(prec(1, ":methods")), $.kwd_lit),
+        repeat(choice(field("method", $.method_definition), $._gap)),
+        ")",
+      ),
+
+    state_method_definition: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        repeat1(seq(repeat1($._gap), field("param", $._type_ref))),
         repeat($._gap),
-        field('value', $._form)),
+        ")",
+      ),
+    state_method: ($) => choice($.sym_lit, $.state_method_definition),
 
-    // TODO - consider having ones for defun, defmethod, defstate, etc
-    // defun_keyword: _ => prec(10, clSymbol(choice('defun', 'defmacro', 'defgeneric', 'defmethod'))),
+    state_method_signature: ($) =>
+      seq(
+        "(",
 
-    // defun_header: $ =>
-    //   prec(PREC.SPECIAL, choice(
-    //     seq(field('keyword', $.defun_keyword),
-    //       repeat($._gap),
-    //       choice($.unquoting_lit, $.unquote_splicing_lit)
-    //     ),
-    //     seq(field('keyword', $.defun_keyword),
-    //       repeat($._gap),
-    //       field('function_name', $._form),
-    //       optional(field('specifier', seq(repeat($._gap), choice($.kwd_lit, $.sym_lit)))),
-    //       repeat($._gap),
-    //       field('lambda_list', choice($.list_lit, $.unquoting_lit))),
-    //     seq(field('keyword', alias('lambda', $.defun_keyword)),
-    //       repeat($._gap),
-    //       field('lambda_list', choice($.list_lit, $.unquoting_lit)))
-    //   )),
-  }
+        field("name", $.sym_lit),
+
+        repeat1($._gap),
+
+        field("param_type", $.sym_lit),
+
+        repeat(choice(field("param_type", $.sym_lit), $._gap)),
+
+        ")",
+      ),
+
+    method_definition: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        optional(seq(repeat1($._gap), field("docstring", $.str_lit))),
+        repeat1($._gap),
+        field("params", $.param_list),
+        repeat1($._gap),
+        field("return_type", $._type_ref),
+        repeat(
+          seq(repeat1($._gap), field("option", $._type_option_value)),
+        ),
+        optional(seq(repeat1($._gap), field("id", $.num_lit))),
+        repeat($._gap),
+        ")",
+      ),
+
+    // TODO - in all-types, there can be docstrings on the state stuff, i dont support that
+    // because i don't remember what it looks like!
+    type_def: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "deftype"),
+          repeat($._gap),
+          field("name", $.sym_lit),
+          repeat($._gap),
+          optional(field("parent", $.type_parent)),
+          repeat($._gap),
+          optional(field("docstring", $.str_lit)),
+          repeat($._gap),
+          field("fields", $.type_field_list),
+          repeat(
+            choice(
+              field("section", $.type_states),
+              field("section", $.type_state_methods),
+              field("section", $.type_methods),
+              field("option", $.type_option),
+              $._gap,
+            ),
+          ),
+          field("close", ")"),
+        ),
+      ),
+
+    type_parent: ($) => seq("(", field("name", $.sym_lit), ")"),
+
+    defenum_expr: ($) =>
+      prec(
+        1,
+        seq(
+          "(",
+          field("keyword", alias("defenum", $.sym_name)),
+          repeat($._gap),
+
+          field("name", $.sym_lit),
+
+          repeat($._gap),
+          optional(field("docstring", $.str_lit)),
+
+          repeat(
+            choice(
+              $._gap,
+              field("option", $.keyword_pair),
+              field("entry", $.enum_entry),
+            ),
+          ),
+
+          field("close", ")"),
+        ),
+      ),
+
+    keyword_pair: ($) =>
+      seq(field("keyword", $.kwd_lit), repeat($._gap), field("value", $._form)),
+
+    enum_entry: ($) =>
+      seq(
+        "(",
+        repeat($._gap),
+        field("name", $.sym_lit),
+        optional(seq(repeat1($._gap), field("value", $.num_lit))),
+        repeat($._gap),
+        ")",
+      ),
+
+    defstate_expr: ($) =>
+      prec(
+        2,
+        seq(
+          "(",
+          "defstate",
+          repeat($._gap),
+          field("name", $.sym_lit),
+          repeat1($._gap),
+          field("parent", $.state_parent),
+          optional(
+            seq(
+              repeat1($._gap),
+              optional(field("docstring", $.str_lit)),
+              repeat(choice($._defstate_field, $._gap)),
+            ),
+          ),
+          repeat($._gap),
+          ")",
+        ),
+      ),
+
+    state_parent: ($) => seq("(", field("name", $.sym_lit), ")"),
+
+    _defstate_field: ($) =>
+      choice(
+        $.keyword_pair, // :virtual #t
+        $.event_handler,
+        $.enter_handler,
+        $.exit_handler,
+        $.code_handler,
+        $.post_handler,
+      ),
+
+    state_handler: ($) => choice($.sym_lit, $.behavior_expr, $.call_expr),
+
+    event_handler: stateHandler(":event"),
+
+    enter_handler: stateHandler(":enter"),
+
+    exit_handler: stateHandler(":exit"),
+
+    code_handler: stateHandler(":code"),
+
+    post_handler: stateHandler(":post"),
+
+    behavior_expr: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "behavior"),
+          repeat($._gap),
+          field("params", $.param_list),
+          optionalBody($, "_form_without_string", "_form"),
+          repeat($._gap),
+          field("close", ")"),
+        ),
+      ),
+
+    // TODO - remove receiver for `new` methods
+    method_param_list: ($) =>
+      seq(
+        "(",
+        field("receiver", $.typed_param),
+        repeat(choice(field("param", $.param), $._gap)),
+        ")",
+      ),
+
+    defmethod_expr: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "defmethod"),
+          repeat($._gap),
+          field("name", $.sym_lit),
+          optional(seq(repeat1($._gap), field("type", $.sym_lit))),
+          repeat($._gap),
+          field("params", $.method_param_list),
+          optionalBody($, "_form_without_string", "_form"),
+          repeat($._gap),
+          field("close", ")"),
+        ),
+      ),
+
+    _macro_form: ($) =>
+      choice(
+        $.num_lit,
+        $.kwd_lit,
+        $.str_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        alias($._macro_list_lit, $.list_lit),
+        $.macro_quoting_lit,
+        $.macro_quasi_quoting_lit,
+        $.macro_unquoting_lit,
+        $.macro_unquote_splicing_lit,
+      ),
+
+    _macro_list_lit: ($) =>
+      seq(
+        field("open", "("),
+        repeat(choice(field("value", $._macro_form), $._gap)),
+        field("close", ")"),
+      ),
+
+    macro_quoting_lit: readerMacro("'", "_macro_form"),
+
+    macro_quasi_quoting_lit: readerMacro("`", "_macro_form"),
+
+    macro_unquoting_lit: readerMacro(",", "_macro_form"),
+
+    macro_unquote_splicing_lit: readerMacro(",@", "_macro_form"),
+
+    defmacro_expr: ($) =>
+      prec(
+        2,
+        seq(
+          field("open", "("),
+          field("keyword", "defmacro"),
+          repeat($._gap),
+          field("name", $.sym_lit),
+          repeat($._gap),
+          field("params", $.param_list),
+          optionalBody($, "_macro_form"),
+          repeat($._gap),
+          field("close", ")"),
+        ),
+      ),
+
+    defconstant_expr: ($) =>
+      prec(
+        2,
+        seq(
+          "(",
+          "defconstant",
+          repeat($._gap),
+          field("name", $.sym_lit),
+          repeat1($._gap),
+          field("value", $._form),
+          repeat($._gap),
+          ")",
+        ),
+      ),
+
+    _sym_or_reader_macro: ($) =>
+      choice(
+        $.sym_lit,
+        $.quoting_lit,
+        $.quasi_quoting_lit,
+        $.unquote_splicing_lit,
+        $.unquoting_lit,
+      ),
+
+    define_expr: ($) =>
+      prec(
+        2,
+        seq(
+          "(",
+          "define",
+          repeat($._gap),
+          field("name", $._sym_or_reader_macro),
+          repeat1($._gap),
+          optional(seq(field("docstring", $.str_lit), repeat1($._gap))),
+          field("value", $._form),
+          repeat($._gap),
+          ")",
+        ),
+      ),
+
+    binding_expr: ($) =>
+      prec(
+        2,
+        seq(
+          "(",
+          field("keyword", alias(MULTI_BINDING_FORMS, $.sym_name)),
+          repeat($._gap),
+          field("bindings", $.binding_list),
+          optional(
+            seq(
+              repeat1($._gap),
+              field("body", $._form),
+              repeat(choice(field("body", $._form), $._gap)),
+            ),
+          ),
+          repeat($._gap),
+          ")",
+        ),
+      ),
+
+    binding_list: ($) =>
+      seq("(", repeat(choice(field("binding", $.local_binding), $._gap)), ")"),
+
+    _binding_name: ($) => $._sym_or_reader_macro,
+
+    local_binding: ($) =>
+      seq(
+        "(",
+        field("name", $._binding_name),
+        repeat1($._gap),
+        field("value", $._form),
+        repeat($._gap),
+        ")",
+      ),
+
+    single_binding_expr: ($) =>
+      prec(
+        2,
+        seq(
+          "(",
+          field("keyword", alias(SINGLE_BINDING_FORMS, $.sym_name)),
+          repeat($._gap),
+          field("binding", $.local_binding),
+          repeat1($._gap),
+          field("body", $._form),
+          repeat(choice(field("body", $._form), $._gap)),
+          repeat($._gap),
+          ")",
+        ),
+      ),
+
+    list_lit: ($) =>
+      choice(
+        $.type_def,
+        $.defun_expr,
+        $.defmacro_expr,
+        $.defmethod_expr,
+        $.defenum_expr,
+        $.defstate_expr,
+        $.defconstant_expr,
+        $.define_expr,
+        $.behavior_expr,
+        $.binding_expr,
+        $.single_binding_expr,
+        $.call_expr,
+        $._bare_list_lit,
+      ),
+
+    _bare_list_lit: ($) =>
+      seq(
+        field("open", "("),
+        repeat(choice(field("value", $._form), $._gap)),
+        field("close", ")"),
+      ),
+
+    // TODO - find a kwarg with default example add to corpus
+    typed_param: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        repeat1($._gap),
+        field("type", $._type_ref),
+        repeat(seq(repeat1($._gap), field("type", $._type_ref))),
+        repeat($._gap),
+        ")",
+      ),
+
+    param: ($) => choice($.sym_lit, $.typed_param, $.kwarg_param),
+
+    kwarg_param: ($) =>
+      seq(
+        "(",
+        field("name", $.sym_lit),
+        optional(seq(repeat($._gap), field("default", $._form))),
+        repeat($._gap),
+        ")",
+      ),
+
+    param_list: ($) =>
+      seq("(", repeat(choice(field("param", $.param), $._gap)), ")"),
+
+    defun_expr: ($) =>
+      seq(
+        field("open", "("),
+        field("keyword", alias(DEFUN_LIKE, $.sym_name)),
+        repeat($._gap),
+        field("name", $.sym_lit),
+        repeat($._gap),
+        field("params", $.param_list),
+        optionalBody($, "_form_without_string", "_form"),
+        repeat($._gap),
+        field("close", ")"),
+      ),
+
+    call_expr: ($) =>
+      prec(
+        1,
+        seq(
+          field("open", "("),
+          field("callee", $.sym_lit),
+          repeat(choice(field("arg", $._form), $._gap)),
+          field("close", ")"),
+        ),
+      ),
+
+    _non_call_form_inner: ($) =>
+      choice(
+        $.num_lit,
+        $.kwd_lit,
+        $.str_lit,
+        $.char_lit,
+        $.null_lit,
+        $.bool_lit,
+        $.sym_lit,
+        $.quoting_lit,
+        $.quasi_quoting_lit,
+        $.unquote_splicing_lit,
+        $.unquoting_lit,
+        alias($._bare_list_lit, $.list_lit),
+      ),
+
+    quoting_lit: readerMacro("'", "_non_call_form_inner"),
+
+    quasi_quoting_lit: readerMacro("`", "_form"),
+
+    unquote_splicing_lit: readerMacro(",@", "_form"),
+
+    unquoting_lit: readerMacro(",", "_form"),
+  },
 });
